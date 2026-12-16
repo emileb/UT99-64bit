@@ -64,11 +64,11 @@ if(TARGET_IS_DREAMCAST AND DREAMCAST_USE_FATFS)
 endif()
 
 if(ANDROID)
-  # Package as libut99.so (the parent scope clears the "lib" prefix).
-  set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "lib" OUTPUT_NAME "ut99")
+  # Package as libut99.so / libunrealgold.so (the parent scope clears the "lib" prefix).
+  set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "lib" OUTPUT_NAME "${GAME_NAME}")
 
   # ENGINE_NAME names the touch-control layout XML files.
-  target_compile_definitions(${PROJECT_NAME} PRIVATE ENGINE_NAME="ut99")
+  target_compile_definitions(${PROJECT_NAME} PRIVATE ENGINE_NAME="${GAME_NAME}")
 
   # OpenTouch glue: JNI bridge from Clibs_OpenTouch, plus UT99's own touch
   # interface (mobile/touch_interface_ut99.cpp + touch_interface.h). mobile/ is

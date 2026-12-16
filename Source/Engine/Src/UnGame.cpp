@@ -571,6 +571,10 @@ UBOOL UGameEngine::Browse( FURL URL, const TMap<FString,FString>* TravelInfo, FS
 					break;
 				GFileManager->Delete( *Temp );
 			}
+#if UNREAL_GOLD_226
+			// Saves made from the paused menu would come back paused.
+			GLevel->GetLevelInfo()->Pauser = TEXT("");
+#endif
 			LastURL = GLevel->URL;
 			return 1;
 		}
@@ -851,7 +855,11 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
 	guard(InitLevel);
 	if( !URL.GetOption(TEXT("load"),NULL) )
 		GLevel->URL = URL;
+#if UNREAL_GOLD_226
+	Info->EngineVersion = TEXT("226"); // Shown by the Gold menus.
+#else
 	Info->EngineVersion = FString::Printf( TEXT("%i"), ENGINE_VERSION );
+#endif
 	Info->MinNetVersion = FString::Printf( TEXT("%i"), ENGINE_MIN_NET_VERSION );
 	GLevel->Engine = this;
 	if( TravelInfo )
@@ -923,6 +931,18 @@ ULevel* UGameEngine::LoadMap( const FURL& URL, UPendingLevel* Pending, const TMa
 		appStrcat( Options, *URL.Op(i) );
 		Parse( *URL.Op(i), TEXT("GAME="), GameClassName, ARRAY_COUNT(GameClassName) );
 	}
+#if UNREAL_GOLD_226
+	// Return to Na Pali cutscene maps (Intro2...) use the CSMovie game, but
+	// UPakTeleporter adds ?game=upak.upaksingleplayer unless the level title
+	// is exactly "Intro1"; a translated title then gave a stuck black level.
+	if( GameClassName[0] && Info->DefaultGameType
+	&&	appStricmp( Info->DefaultGameType->GetName(), TEXT("CSMovie") )==0
+	&&	appStricmp( GameClassName, TEXT("upak.upaksingleplayer") )==0 )
+	{
+		debugf( TEXT("Cutscene map keeps its CSMovie game (ignoring %s)"), GameClassName );
+		GameClassName[0] = 0;
+	}
+#endif
 	if( GLevel->IsServer() && !Info->Game )
 	{
 		// Get the GameInfo class.
@@ -1165,6 +1185,13 @@ void UGameEngine::Draw( UViewport* Viewport, UBOOL Blit, BYTE* HitData, INT* Hit
 	// If not up and running yet, don't draw.
 	if( !GIsRunning )
 		return;
+#if UNREAL_GOLD_226
+	// The Unreal intro starts its flyby on the first tick; don't show the
+	// PlayerStart view before it.
+	if( GLevel && Viewport->Actor && !Viewport->Actor->bInterpolating
+	&&	Viewport->Actor->Level->TimeSeconds<1.f && appStricmp(*GLevel->URL.Map,TEXT("Unreal"))==0 )
+		return;
+#endif
 	UpdateConnectingMessage();
 
 	// Get view location.
@@ -1497,6 +1524,39 @@ void UGameEngine::Tick( FLOAT DeltaSeconds )
 		UViewport* Viewport = Client->Viewports( 0 );
 		TMap<FString,FString> TravelInfo;
 
+#if UNREAL_GOLD_226
+		// A finished Return to Na Pali cutscene (CSMovie) sends its pawn to the
+		// title map, since it isn't a UPakPlayer. Follow the cutscene's exit
+		// teleporter instead, through its intermission map when it has one.
+		if( Viewport->TravelURL.Left(5)==TEXT("UPack") && Viewport->TravelURL.InStr(TEXT("upakintro"))!=INDEX_NONE
+		&&	GLevel->GetLevelInfo()->Game && appStricmp( GLevel->GetLevelInfo()->Game->GetClass()->GetName(), TEXT("CSMovie") )==0 )
+		{
+			for( INT i=0; i<GLevel->Actors.Num(); i++ )
+			{
+				ATeleporter* Exit = Cast<ATeleporter>( GLevel->Actors(i) );
+				if( !Exit || !Exit->URL.Len() )
+					continue;
+				UStrProperty* InterProp = FindField<UStrProperty>( Exit->GetClass(), TEXT("IntermissionMap") );
+				FString Inter = InterProp ? *(FString*)((BYTE*)Exit + InterProp->Offset) : FString();
+				UObject* Con = Viewport->Console;
+				UStrProperty* NextMap = Con ? FindField<UStrProperty>( Con->GetClass(), TEXT("NextMap") ) : NULL;
+				UBoolProperty* Transition = Con ? FindField<UBoolProperty>( Con->GetClass(), TEXT("bTransition") ) : NULL;
+				if( Inter.Len() && NextMap && Transition )
+				{
+					// UPakConsole goes on to NextMap when the intermission is confirmed.
+					*(FString*)((BYTE*)Con + NextMap->Offset) = Exit->URL;
+					*(BITFIELD*)((BYTE*)Con + Transition->Offset) |= Transition->BitMask;
+					Viewport->Actor->bShowMenu = 0;
+					Viewport->TravelURL = Inter + TEXT("?game=UPak.UPakTransitionInfo");
+				}
+				else
+					Viewport->TravelURL = Exit->URL;
+				debugf( TEXT("Cutscene ended, travelling to %s"), *Viewport->TravelURL );
+				break;
+			}
+		}
+#endif
+
 		// Export items.
 		if( appStricmp(*Viewport->TravelURL,TEXT("?RESTART"))==0 )
 		{
@@ -1600,6 +1660,11 @@ void UGameEngine::SaveGame( INT Position )
 	TCHAR Filename[256];
 	GFileManager->MakeDirectory( *GSys->SavePath, 0 );
 	appSprintf( Filename, TEXT("%s") PATH_SEPARATOR TEXT("Save%i.usa"), *GSys->SavePath, Position );
+#if UNREAL_GOLD_226
+	// Don't store the menu pause in the save.
+	FString SavedPauser = GLevel->GetLevelInfo()->Pauser;
+	GLevel->GetLevelInfo()->Pauser = TEXT("");
+#endif
 	GLevel->GetLevelInfo()->LevelAction=LEVACT_Saving;
 	PaintProgress();
 	GWarn->BeginSlowTask( LocalizeProgress("Saving"), 1, 0 );
@@ -1609,7 +1674,11 @@ void UGameEngine::SaveGame( INT Position )
 		GLevel->BrushTracker = NULL;
 	}
 	GLevel->CleanupDestroyed( 1 );
-	if( SavePackage( GLevel->GetOuter(), GLevel, 0, Filename, GLog ) )
+	UBOOL Saved = SavePackage( GLevel->GetOuter(), GLevel, 0, Filename, GLog );
+#if UNREAL_GOLD_226
+	GLevel->GetLevelInfo()->Pauser = SavedPauser;
+#endif
+	if( Saved )
 	{
 		// Copy the hub stack.
 		INT i;

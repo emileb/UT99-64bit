@@ -3252,8 +3252,32 @@ UObject* UObject::StaticConstructObject
 		}
 		else
 		{
+#if UNREAL_GOLD_226
+			// Gold maps export containers with no user constructor (UVectors,
+			// UBspNodes...); value-initializing them zeroes the object header.
+			INT SavedIndex = Result->Index;
+			UClass* SavedClass = Result->Class;
+			UObject* SavedOuter = Result->Outer;
+			FName SavedName = Result->Name;
+			DWORD SavedFlags = Result->ObjectFlags;
+			UObject* SavedHashNext = Result->HashNext;
+			FStateFrame* SavedStateFrame = Result->StateFrame;
+			ULinkerLoad* SavedLinker = Result->_Linker;
+			INT SavedLinkerIndex = Result->_LinkerIndex;
+			(*InClass->ClassConstructor)( Result );
+			Result->Index = SavedIndex;
+			Result->Class = SavedClass;
+			Result->Outer = SavedOuter;
+			Result->Name = SavedName;
+			Result->ObjectFlags = SavedFlags;
+			Result->HashNext = SavedHashNext;
+			Result->StateFrame = SavedStateFrame;
+			Result->_Linker = SavedLinker;
+			Result->_LinkerIndex = SavedLinkerIndex;
+#else
 			// Not an Actor - just call the constructor normally
 			(*InClass->ClassConstructor)( Result );
+#endif
 		}
 	}
 	return Result;

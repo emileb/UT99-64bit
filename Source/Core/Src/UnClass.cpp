@@ -373,12 +373,76 @@ static INT GetPlaceholderSize( UStruct* Owner, UProperty* Property )
 	return 0;
 }
 
+#if UNREAL_GOLD_226
+/*-----------------------------------------------------------------------------
+	Name-based native layouts (Unreal Gold 226).
+-----------------------------------------------------------------------------*/
+
+// Plain zero-initialized storage: registrars are added by static constructors.
+static FNativeLayoutRegistrar GNativeLayoutRegistrars[16];
+static INT GNumNativeLayoutRegistrars;
+
+static TArray<FNativeLayoutField>& NativeLayouts()
+{
+	static TArray<FNativeLayoutField> Fields;
+	return Fields;
+}
+
+void appAddNativeLayoutRegistrar( FNativeLayoutRegistrar Registrar )
+{
+	if( GNumNativeLayoutRegistrars < ARRAY_COUNT(GNativeLayoutRegistrars) )
+		GNativeLayoutRegistrars[GNumNativeLayoutRegistrars++] = Registrar;
+}
+
+void appRegisterNativeLayout( UClass* Owner, const TCHAR* Name, const TCHAR* Type, INT Offset, INT Size, INT Dim, DWORD BoolMask )
+{
+	FNativeLayoutField Field = { Owner, Name, Type, Offset, Size, Dim, BoolMask };
+	NativeLayouts().AddItem( Field );
+}
+
+static UBOOL HasNativeLayout( UStruct* Owner )
+{
+	static INT NumRun = 0;
+	while( NumRun < GNumNativeLayoutRegistrars )
+		GNativeLayoutRegistrars[NumRun++]();
+	TArray<FNativeLayoutField>& Fields = NativeLayouts();
+	for( INT i=0; i<Fields.Num(); i++ )
+		if( Fields(i).Owner==Owner )
+			return 1;
+	return 0;
+}
+
+// Moves a linked script property onto the C++ member of the same name.
+static void ApplyNativeLayout( UStruct* Owner, UProperty* Property, UBOOL bPlaceholder )
+{
+	TArray<FNativeLayoutField>& Fields = NativeLayouts();
+	for( INT i=0; i<Fields.Num(); i++ )
+	{
+		const FNativeLayoutField& F = Fields(i);
+		if( F.Owner!=Owner || appStricmp(F.Name,Property->GetName())!=0 || appStricmp(F.Type,Property->GetClass()->GetName())!=0 )
+			continue;
+		const INT SuperSize = Owner->GetInheritanceSuper() ? Owner->GetInheritanceSuper()->GetPropertiesSize() : 0;
+		const UBOOL bSizeOk = bPlaceholder || (Property->ArrayDim<=F.Dim && Property->ElementSize==F.Size/F.Dim);
+		if( !bSizeOk || F.Offset<SuperSize || F.Offset+Property->GetSize()>Owner->IntrinsicSize )
+			appErrorf( TEXT("Native layout mismatch for %s.%s: script %ix%i, C++ %i at %i"), Owner->GetName(), Property->GetName(), Property->ArrayDim, Property->ElementSize, F.Size, F.Offset );
+		Property->Offset = F.Offset;
+		if( UBoolProperty* Bool=Cast<UBoolProperty>(Property) )
+			Bool->BitMask = F.BoolMask;
+		return;
+	}
+	appErrorf( TEXT("No native member for %s.%s (%s)"), Owner->GetName(), Property->GetName(), Property->GetClass()->GetName() );
+}
+#endif
+
 //
 // Link offsets.
 //
 void UStruct::Link( FArchive& Ar, UBOOL Props )
 {
 	guard(UStruct::Link);
+#if UNREAL_GOLD_226
+	const UBOOL bNativeLayout = Props && IntrinsicSize>0 && HasNativeLayout(this);
+#endif
 
 	// Link the properties.
 	guard(LinkProperties);
@@ -410,10 +474,24 @@ void UStruct::Link( FArchive& Ar, UBOOL Props )
 					Property->Link( Ar, Prev );
 					PropertiesSize = Property->Offset + Property->GetSize();
 				}
+#if UNREAL_GOLD_226
+				if( bNativeLayout )
+					ApplyNativeLayout( this, Property, PlaceholderSize!=0 );
+#endif
 				Prev = Property;
 			}
 		}
 		PropertiesSize = Align(PropertiesSize,4);
+#if UNREAL_GOLD_226
+		// Remapped classes, and classes whose script lacks members UT appended
+		// at the end, keep the C++ size so script subclasses start after it.
+		if( IntrinsicSize>0 && (bNativeLayout || PropertiesSize<IntrinsicSize) )
+		{
+			if( !bNativeLayout )
+				debugf( NAME_Log, TEXT("Native class %s: script=%i C++=%i, using C++ size"), GetName(), PropertiesSize, IntrinsicSize );
+			PropertiesSize = IntrinsicSize;
+		}
+#endif
 
 		// Intrinsic classes mirror a C++ class whose real size is authoritative.
 		// If the script-computed layout disagrees, report it: every mismatch

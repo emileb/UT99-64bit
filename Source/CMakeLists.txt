@@ -27,6 +27,7 @@ option(BUILD_NOPENALDRV "Build NOpenALDrv (OpenAL sound driver)" OFF)
 option(BUILD_AICADRV "Build AICADrv (Dreamcast AICA sound driver)" OFF)
 option(BUILD_DCUTIL "Build DCUtil" ON)
 option(BUILD_STATIC "Link everything into a single binary" OFF)
+option(UNREAL_GOLD "Build for Unreal Gold 226 data instead of UT99" OFF)
 
 
 option(DREAMCAST_USE_FATFS "Try to load data from SD or IDE" OFF)
@@ -75,6 +76,15 @@ if(ANDROID)
   add_compile_options(-fsigned-char -fno-short-enums)
 endif()
 
+
+# GAME_NAME: Android library, touch layouts and user_files subfolder.
+if(UNREAL_GOLD)
+  set(GAME_NAME "unrealgold")
+  add_compile_definitions(UNREAL_GOLD_226=1)
+else()
+  set(GAME_NAME "ut99")
+endif()
+add_compile_definitions(GAME_USER_DIR="${GAME_NAME}")
 
 if(BUILD_STATIC)
   if(MSVC)
@@ -267,7 +277,12 @@ endif()
 
 # Subprojects
 
-set(INSTALL_TARGETS Core Engine Render IpDrv Fire UWeb)
+if(UNREAL_GOLD)
+  # UPak: natives of Return to Na Pali. UWeb is UT only.
+  set(INSTALL_TARGETS Core Engine Render IpDrv Fire UPak)
+else()
+  set(INSTALL_TARGETS Core Engine Render IpDrv Fire UWeb)
+endif()
 
 set(CMAKE_SHARED_LIBRARY_PREFIX "")
 
@@ -277,7 +292,11 @@ add_subdirectory(Engine)
 add_subdirectory(Render)
 add_subdirectory(IpDrv)
 add_subdirectory(Fire)
-add_subdirectory(UWeb)
+if(UNREAL_GOLD)
+  add_subdirectory(UPak)
+else()
+  add_subdirectory(UWeb)
+endif()
 #add_subdirectory(UCC)
 
 if(USE_SDL)

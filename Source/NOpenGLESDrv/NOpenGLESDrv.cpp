@@ -586,6 +586,15 @@ void UNOpenGLESRenderDevice::ReadPixels( FColor* Pixels )
 		}
 	}
 
+	// GL rows start at the bottom; callers expect the top row first.
+	for( INT Y = 0; Y < Viewport->SizeY/2; ++Y )
+	{
+		FColor* A = Pixels + Y*Viewport->SizeX;
+		FColor* B = Pixels + (Viewport->SizeY-1-Y)*Viewport->SizeX;
+		for( INT X = 0; X < Viewport->SizeX; ++X )
+			Exchange( A[X], B[X] );
+	}
+
 	unguard;
 }
 

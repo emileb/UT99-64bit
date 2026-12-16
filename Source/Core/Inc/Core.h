@@ -362,6 +362,7 @@ extern "C" DLL_EXPORT char THIS_PACKAGE[];
 #include "UnCorObj.h"		// Core object class definitions.
 #include "UnClass.h"		// Class definition.
 #include "UnType.h"			// Base property type.
+#include "UnNativeLayout.h"	// Name-based native class layouts.
 #include "UnScript.h"		// Script class.
 #include "UFactory.h"		// Factory definition.
 #include "UExporter.h"		// Exporter definition.

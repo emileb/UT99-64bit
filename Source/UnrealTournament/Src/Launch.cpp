@@ -197,6 +197,59 @@ void HandleError( const char* Exception )
 //
 // X game message loop.
 //
+#if !defined(__ANDROID__) && !defined(PLATFORM_DREAMCAST)
+// Desktop testing: UE_DEVCMDS="5:shot;8:open Vortex2" runs console commands
+// that many seconds after the main loop starts.
+static void TickDevCommands( UEngine* Engine, DOUBLE Elapsed )
+{
+	static char Pending[2048];
+	static char* Next = NULL;
+	static UBOOL Init = 0;
+	if( !Init )
+	{
+		Init = 1;
+		const char* Env = getenv( "UE_DEVCMDS" );
+		if( Env )
+		{
+			appStrncpy( Pending, Env, ARRAY_COUNT(Pending) );
+			Next = Pending;
+		}
+	}
+	while( Next && *Next && Engine->Client && Engine->Client->Viewports.Num() )
+	{
+		char* End = strchr( Next, ';' );
+		char* Colon = strchr( Next, ':' );
+		if( !Colon || (End && Colon>End) || atof(Next)>Elapsed )
+			return;
+		if( End )
+			*End = 0;
+		fprintf( stderr, "Dev command at %.1fs: %s\n", Elapsed, Colon+1 );
+		char Class[64], Prop[64];
+		if( sscanf( Colon+1, "dumpprop %63s %63s", Class, Prop )==2 )
+		{
+			// Value of Prop on every live object of Class (by class name).
+			for( TObjectIterator<UObject> It; It; ++It )
+				for( UClass* C=It->GetClass(); C; C=C->GetSuperClass() )
+					if( appStricmp(C->GetName(),Class)==0 )
+					{
+						UProperty* P = FindField<UProperty>( It->GetClass(), Prop );
+						TCHAR Value[4096] = TEXT("");
+						if( P )
+							P->ExportTextItem( Value, (BYTE*)*It + P->Offset, NULL, 0 );
+						fprintf( stderr, "  %s.%s = %s\n", It->GetFullName(), Prop, P ? Value : "<no such property>" );
+						break;
+					}
+		}
+		else
+		{
+			UBOOL Handled = Engine->Client->Viewports(0)->Exec( Colon+1, *GLog );
+			fprintf( stderr, "  -> %s\n", Handled ? "handled" : "not handled" );
+		}
+		Next = End ? End+1 : NULL;
+	}
+}
+#endif
+
 static void MainLoop( UEngine* Engine )
 {
 	guard(MainLoop);
@@ -206,6 +259,7 @@ static void MainLoop( UEngine* Engine )
 	GIsRunning = 1;
 	DOUBLE OldTime = appSeconds();
 	DOUBLE SecondStartTime = OldTime;
+	const DOUBLE SecondStartTime0 = OldTime;
 	INT TickCount = 0;
 	while( GIsRunning && !GIsRequestingExit )
 	{
@@ -217,6 +271,9 @@ static void MainLoop( UEngine* Engine )
 		// Drain queued touch input (movement/look/fire/...) on the engine thread,
 		// just before the world ticks. Defined in mobile/game_interface.cpp.
 		UT99_TickPortableActions();
+#endif
+#if !defined(__ANDROID__) && !defined(PLATFORM_DREAMCAST)
+		TickDevCommands( Engine, NewTime-SecondStartTime0 );
 #endif
 		Engine->Tick( DeltaTime );
 		if( GWindowManager )
@@ -234,6 +291,11 @@ static void MainLoop( UEngine* Engine )
 		// Enforce optional maximum tick rate.
 		guard(EnforceTickRate);
 		FLOAT MaxTickRate = Engine->GetMaxTickRate();
+#if !defined(__ANDROID__) && !defined(PLATFORM_DREAMCAST)
+		static const UBOOL NoVSync = getenv("UE_NOVSYNC")!=NULL;
+		if( NoVSync && (MaxTickRate<=0.0 || MaxTickRate>60.0) )
+			MaxTickRate = 60.0;
+#endif
 		if( MaxTickRate>0.0 )
 		{
 			FLOAT Delta = (1.0/MaxTickRate) - (appSeconds()-OldTime);
@@ -344,8 +406,9 @@ int main( int argc, char* argv[] )
 	INT ErrorLevel = 0;
 	GIsStarted	   = 1;
 #ifndef PLATFORM_DREAMCAST
-	// Set module name.
-	appStrcpy( GModule, argv[0] );
+	// Set module name: the executable's base name, GModule is only 32 chars.
+	const char* ModuleName = strrchr( argv[0], '/' ) ? strrchr( argv[0], '/' )+1 : argv[0];
+	appStrncpy( GModule, ModuleName, ARRAY_COUNT(GModule) );
 
 	// Set the package name.
 	appStrcpy( THIS_PACKAGE, appPackage() );	
@@ -383,7 +446,12 @@ int main( int argc, char* argv[] )
 	// Init core.
 	GIsClient = 1; 
 	GIsGuarded = 0;
+#if UNREAL_GOLD_226
+	// Unreal.ini, like the Windows Unreal Gold.
+	appInit( TEXT("Unreal"), CmdLine, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 );
+#else
 	appInit( TEXT("UnrealTournament"), CmdLine, &Malloc, &Log, &Error, &Warn, &FileManager, FConfigCacheIni::Factory, 1 );
+#endif
 
 	// Init mode.
 	GIsServer		= 1;

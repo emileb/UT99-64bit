@@ -655,6 +655,15 @@ class ULinkerLoad : public ULinker, public FArchive
 				VerifyImport(ImportMap.Num()-1);
 				goto SharewareHack;
 			}
+#if UNREAL_GOLD_226
+			// Some Return to Na Pali maps (Nagomi, Toxic, Velora...) import
+			// Editor.TransBuffer; only editor-only exports use it.
+			if( !Import.XObject && !GIsEditor && Pkg && Pkg->GetFName()==FName(TEXT("Editor")) )
+			{
+				debugf( NAME_Warning, TEXT("Ignoring editor-only import %s"), *GetImportFullName(i) );
+				SafeReplace = 1;
+			}
+#endif
 			if( !Import.XObject && !SafeReplace )
 			{
 				if( LoadFlags & LOAD_Forgiving )

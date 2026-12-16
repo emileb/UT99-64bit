@@ -476,7 +476,13 @@ void UNSDLViewport::OpenWindow( DWORD InParentWindow, UBOOL Temporary, INT NewX,
 			// of 0.005s, so an uncapped frame rate (thousands of fps on a
 			// modern GPU) makes game time run many times faster than real
 			// time.
+#if !defined(__ANDROID__)
+			// UE_NOVSYNC: a hidden or sleeping-display window blocks vsynced swaps
+			// forever on macOS; MainLoop caps the frame rate instead.
+			SDL_GL_SetSwapInterval( getenv("UE_NOVSYNC") ? 0 : 1 );
+#else
 			SDL_GL_SetSwapInterval( 1 );
+#endif
 		}
 		else
 		{

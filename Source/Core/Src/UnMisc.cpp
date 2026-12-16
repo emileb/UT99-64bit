@@ -1233,6 +1233,8 @@ CORE_API const TCHAR* Localize( const TCHAR* Section, const TCHAR* Key, const TC
 {
 	guard(Localize);
 	TCHAR* Result = appStaticString1024();
+	// A failed optional lookup must return "", not the buffer's last contents.
+	Result[0] = 0;
 	if( !GIsStarted || !GConfig )
 	{
 		appStrcpy( Result, Key );
@@ -1493,7 +1495,7 @@ CORE_API UBOOL appAndroidConfigPath( const TCHAR* In, TCHAR* Out )
 }
 
 // User-generated content (saves, download cache) always lives under the app's
-// user_files folder, in a "ut99" subfolder - never in the game's own (possibly
+// user_files folder, in a GAME_USER_DIR subfolder - never in the game's own (possibly
 // SAF-backed/read-only) data folder. USER_FILES is set by
 // Clibs_OpenTouch/android_jni_inc.cpp before main() runs. Mirrors :Unreal's
 // AndroidUserFilesDir() (Core/Src/UnPlat.cpp).
@@ -1505,7 +1507,7 @@ static const TCHAR* AndroidUserFilesDir()
 	{
 		const char* UserFiles = getenv( "USER_FILES" );
 		if( UserFiles && UserFiles[0] )
-			appSprintf( Dir, TEXT("%s/ut99"), UserFiles );
+			appSprintf( Dir, TEXT("%s/") GAME_USER_DIR, UserFiles );
 		debugf( NAME_Init, TEXT("Android: user_files dir = '%s'"), Dir );
 		Checked = 1;
 	}
@@ -1537,10 +1539,54 @@ static void AndroidFixupGSysPathsOnce()
 }
 #endif
 
+#if UNREAL_GOLD_226 && !_MSC_VER
+// Unreal Gold's ini and menus use Windows separators (..\Maps\*.unr).
+static void GoldPosixSeparators( FString& Path )
+{
+	TCHAR Temp[256];
+	appStrncpy( Temp, *Path, ARRAY_COUNT(Temp) );
+	for( TCHAR* P=Temp; *P; P++ )
+		if( *P=='\\' )
+			*P = '/';
+	Path = Temp;
+}
+static void GoldFixupGSysPathsOnce()
+{
+	static UBOOL Done = 0;
+	if( Done || !GSys )
+		return;
+	Done = 1;
+	for( INT i=0; i<GSys->Paths.Num(); i++ )
+		GoldPosixSeparators( GSys->Paths(i) );
+	GoldPosixSeparators( GSys->SavePath );
+	GoldPosixSeparators( GSys->CachePath );
+}
+#endif
+
 UBOOL appFindPackageFile( const TCHAR* In, const FGuid* Guid, TCHAR* Out )
 {
 	guard(appFindPackageFile);
 	TCHAR Temp[256];
+
+#if UNREAL_GOLD_226 && !_MSC_VER
+	GoldFixupGSysPathsOnce();
+	if( appStrchr(In,'\\') )
+	{
+		// Try the POSIX spelling, then the bare name through Paths (maps vs Maps).
+		FString Posix( In );
+		GoldPosixSeparators( Posix );
+		if( GFileManager->FileSize(*Posix)>=0 )
+		{
+			appStrcpy( Out, *Posix );
+			return 1;
+		}
+		const TCHAR* Base = In;
+		for( const TCHAR* P=In; *P; P++ )
+			if( *P=='\\' || *P=='/' )
+				Base = P+1;
+		return *Base && appFindPackageFile( Base, Guid, Out );
+	}
+#endif
 
 #ifdef __ANDROID__
 	AndroidFixupGSysPathsOnce();

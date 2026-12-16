@@ -951,7 +951,11 @@ public:
         Parms.RelatedPRI_1=RelatedPRI_1;
         Parms.RelatedPRI_2=RelatedPRI_2;
         Parms.OptionalObject=OptionalObject;
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(ENGINE_BroadcastLocalizedMessage) ) ProcessEvent(Function,&Parms); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(ENGINE_BroadcastLocalizedMessage),&Parms);
+#endif
     }
     void eventBroadcastMessage(const FString& Msg, BITFIELD bBeep, FName Type)
     {
@@ -1090,7 +1094,11 @@ public:
     {
         AActor_eventPostTouch_Parms Parms;
         Parms.Other=Other;
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(ENGINE_PostTouch) ) ProcessEvent(Function,&Parms); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(ENGINE_PostTouch),&Parms);
+#endif
     }
     void eventTouch(class AActor* Other)
     {
@@ -1490,7 +1498,11 @@ public:
     {
         APawn_eventUpdateTactics_Parms Parms;
         Parms.DeltaTime=DeltaTime;
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(ENGINE_UpdateTactics) ) ProcessEvent(Function,&Parms); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(ENGINE_UpdateTactics),&Parms);
+#endif
     }
     void eventUpdateEyeHeight(FLOAT DeltaTime)
     {
@@ -1537,7 +1549,11 @@ public:
         Parms.RelatedPRI_1=RelatedPRI_1;
         Parms.RelatedPRI_2=RelatedPRI_2;
         Parms.OptionalObject=OptionalObject;
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(ENGINE_ReceiveLocalizedMessage) ) ProcessEvent(Function,&Parms); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(ENGINE_ReceiveLocalizedMessage),&Parms);
+#endif
     }
     void eventTeamMessage(class APlayerReplicationInfo* PRI, const FString& S, FName Type, BITFIELD bBeep)
     {
@@ -1558,12 +1574,20 @@ public:
     }
     void eventAlterDestination()
     {
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(ENGINE_AlterDestination) ) ProcessEvent(Function,NULL); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(ENGINE_AlterDestination),NULL);
+#endif
     }
     void eventMayFall()
     {
         ProcessEvent(FindFunctionChecked(ENGINE_MayFall),NULL);
     }
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    class UClass* VoiceTypeClass; // Gold: Pawn.VoiceType is a class.
+#endif
     DECLARE_CLASS(APawn,AActor,0|CLASS_Config|CLASS_NativeReplication)
     #include "APawn.h"
 };
@@ -1818,6 +1842,13 @@ public:
         Parms.bItems=bItems;
         ProcessEvent(FindFunctionChecked(ENGINE_ClientTravel),&Parms);
     }
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    INT NetSpeed;
+    INT LanSpeed;
+    FLOAT KbdAccel;
+    FStringNoInit CantChangeNameMsg;
+#endif
     DECLARE_CLASS(APlayerPawn,APawn,0|CLASS_Config|CLASS_NativeReplication)
     #include "APlayerPawn.h"
 };
@@ -1946,6 +1977,10 @@ public:
     FVector RealPosition;
     FRotator RealRotation;
     INT ClientUpdate;
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    INT ServerUpdate;
+#endif
     DECLARE_CLASS(AMover,ABrush,0|CLASS_NativeReplication)
     #include "AMover.h"
 };
@@ -2076,6 +2111,10 @@ public:
     FStringNoInit MOTDLine4;
     FStringNoInit GameEndedComments;
     class APlayerReplicationInfo* PRIArray[32];
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    BITFIELD ShowMOTD:1 GCC_PACK(4);
+#endif
     DECLARE_CLASS(AGameReplicationInfo,AReplicationInfo,0|CLASS_Config|CLASS_NativeReplication)
     #include "AGameReplicationInfo.h"
 };
@@ -2107,6 +2146,10 @@ public:
     class Alocationid* PlayerLocation;
     INT StartTime;
     INT TimeAcc;
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    FLOAT Spree;
+#endif
     DECLARE_CLASS(APlayerReplicationInfo,AReplicationInfo,0|CLASS_NativeReplication)
     #include "APlayerReplicationInfo.h"
 };
@@ -2161,14 +2204,22 @@ public:
         Parms.SpecialID=SpecialID;
         Parms.SpecialParam=SpecialParam;
         Parms.SpecialParam2=SpecialParam2;
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(ENGINE_LogGameSpecial2) ) ProcessEvent(Function,&Parms); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(ENGINE_LogGameSpecial2),&Parms);
+#endif
     }
     void eventLogGameSpecial(const FString& SpecialID, const FString& SpecialParam)
     {
         AStatLog_eventLogGameSpecial_Parms Parms;
         Parms.SpecialID=SpecialID;
         Parms.SpecialParam=SpecialParam;
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(ENGINE_LogGameSpecial) ) ProcessEvent(Function,&Parms); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(ENGINE_LogGameSpecial),&Parms);
+#endif
     }
     DECLARE_CLASS(AStatLog,AInfo,0|CLASS_Config)
     NO_DEFAULT_CONSTRUCTOR(AStatLog)
@@ -2188,6 +2239,9 @@ public:
     DECLARE_FUNCTION(execWatermark);
     DECLARE_FUNCTION(execCloseLog);
     DECLARE_FUNCTION(execOpenLog);
+#if UNREAL_GOLD_226
+    DECLARE_FUNCTION(execGetPlayerChecksum); // Gold: (PlayerName, Secret).
+#endif
     DECLARE_CLASS(AStatLogFile,AStatLog,0|CLASS_Config)
     NO_DEFAULT_CONSTRUCTOR(AStatLogFile)
 };
@@ -2215,6 +2269,10 @@ public:
     BITFIELD bForceFire:1;
     BITFIELD bForceAltFire:1;
     BYTE DodgeMove GCC_ALIGN(4);
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    BITFIELD bSent:1 GCC_PACK(4);
+#endif
     DECLARE_CLASS(ASavedMove,AInfo,0)
     NO_DEFAULT_CONSTRUCTOR(ASavedMove)
 };
@@ -2298,6 +2356,10 @@ public:
         Parms.Other=Other;
         ProcessEvent(FindFunctionChecked(ENGINE_ActorEntered),&Parms);
     }
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    FStringNoInit LocationStrings[4];
+#endif
     DECLARE_CLASS(AZoneInfo,AInfo,0|CLASS_NativeReplication)
     #include "AZoneInfo.h"
 };
@@ -2620,6 +2682,16 @@ public:
     {
         ProcessEvent(FindFunctionChecked(ENGINE_GameEnding),NULL);
     }
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    BITFIELD bLocalLogQuery:1 GCC_PACK(4);
+    FStringNoInit LocalBatcherURL GCC_PACK(4);
+    FStringNoInit LocalBatcherParams;
+    FStringNoInit LocalStatsURL;
+    FStringNoInit WorldBatcherURL;
+    FStringNoInit WorldBatcherParams;
+    FStringNoInit WorldStatsURL;
+#endif
     DECLARE_CLASS(AGameInfo,AInfo,0|CLASS_Config)
     NO_DEFAULT_CONSTRUCTOR(AGameInfo)
 };
@@ -2639,7 +2711,11 @@ public:
     {
         AMutator_eventPostRender_Parms Parms;
         Parms.Canvas=Canvas;
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(ENGINE_PostRender) ) ProcessEvent(Function,&Parms); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(ENGINE_PostRender),&Parms);
+#endif
     }
     DECLARE_CLASS(AMutator,AInfo,0)
     NO_DEFAULT_CONSTRUCTOR(AMutator)
@@ -2700,6 +2776,10 @@ public:
         ProcessEvent(FindFunctionChecked(ENGINE_SpecialCost),&Parms);
         return Parms.ReturnValue;
     }
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    BYTE PathDescription;
+#endif
     DECLARE_CLASS(ANavigationPoint,AActor,0)
     NO_DEFAULT_CONSTRUCTOR(ANavigationPoint)
 };
@@ -3085,6 +3165,10 @@ public:
     class UTexture* MFTexture;
     class UTexture* MuzzleFlare;
     FLOAT FlareOffset;
+#if UNREAL_GOLD_226
+    // Unreal Gold 226 only.
+    BITFIELD bTossedOut:1 GCC_PACK(4);
+#endif
     DECLARE_CLASS(AWeapon,AInventory,0)
     NO_DEFAULT_CONSTRUCTOR(AWeapon)
 };

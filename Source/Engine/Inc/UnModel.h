@@ -17,8 +17,9 @@
 enum {MAX_NODES  = 4096};
 enum {MAX_POINTS = 8192};
 #else
-enum {MAX_NODES  = 30000};
-enum {MAX_POINTS = 30000};
+// Larger retail maps (Unreal Gold Toxic, UT CityIntro) exceed 30000 points.
+enum {MAX_NODES  = 32768};
+enum {MAX_POINTS = 65536};
 #endif
 class ENGINE_API UModel : public UPrimitive
 {

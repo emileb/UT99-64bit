@@ -568,7 +568,7 @@ UBOOL UViewport::Exec( const TCHAR* Cmd, FOutputDevice& Ar )
 			const char* UserFiles = getenv( "USER_FILES" );
 			if( UserFiles && UserFiles[0] )
 			{
-				appSprintf( ShotDir, TEXT("%s/ut99/Screenshots"), UserFiles );
+				appSprintf( ShotDir, TEXT("%s/") GAME_USER_DIR TEXT("/Screenshots"), UserFiles );
 				GFileManager->MakeDirectory( ShotDir, 1 );
 			}
 		}

@@ -29,6 +29,9 @@ struct UConsole_eventConnectFailure_Parms
 class ENGINE_API UConsole : public UObject, public FOutputDevice
 {
 	DECLARE_CLASS(UConsole,UObject,CLASS_Transient)
+#if UNREAL_GOLD_226
+	friend void GoldLayoutConsole();
+#endif
 
 	// Constructor.
 	UConsole();
@@ -62,7 +65,11 @@ class ENGINE_API UConsole : public UObject, public FOutputDevice
     }
     void eventVideoChange()
     {
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(NAME_VideoChange) ) ProcessEvent(Function,NULL); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(NAME_VideoChange),NULL);
+#endif
     }
     void eventPostRender(class UCanvas* C)
     {
@@ -103,7 +110,11 @@ class ENGINE_API UConsole : public UObject, public FOutputDevice
         UConsole_eventConnectFailure_Parms Parms;
         Parms.FailCode=FailCode;
         Parms.URL=URL;
+#if UNREAL_GOLD_226
+        if( UFunction* Function=FindFunction(NAME_ConnectFailure) ) ProcessEvent(Function,&Parms); // Not in Gold.
+#else
         ProcessEvent(FindFunctionChecked(NAME_ConnectFailure),&Parms);
+#endif
     }
 	UBOOL IsTimeDemo()
 	{
@@ -172,6 +183,9 @@ private:
     FStringNoInit fpsText;
     FStringNoInit SecondsText;
     FStringNoInit FramesText;
+#if UNREAL_GOLD_226
+    UObject* TimeDemo; // Gold: Console.TimeDemo.
+#endif
 };
 
 /*------------------------------------------------------------------------------
