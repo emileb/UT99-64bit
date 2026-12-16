@@ -248,8 +248,15 @@ void AStatLogFile::execWatermark( FFrame& Stack, RESULT_DECL )
 void AStatLogFile::execGetChecksum( FFrame& Stack, RESULT_DECL )
 {
 	guard(AStatLogFile::execGetChecksum);
+#if UNREAL_GOLD_226
+	// Gold: native final function string GetChecksum().
+	P_FINISH;
+	FString GoldChecksum;
+	FString* Checksum = &GoldChecksum;
+#else
 	P_GET_STR_REF(Checksum);
 	P_FINISH;
+#endif
 
 	BYTE Secret[16];	// Must be bytes.  Used by MD5.
 	Secret[0] = 'M';
@@ -279,6 +286,9 @@ void AStatLogFile::execGetChecksum( FFrame& Stack, RESULT_DECL )
 	for (i=0; i<16; i++) {
 		*Checksum += FString::Printf(TEXT("%02x"), Digest[i]);
 	}
+#if UNREAL_GOLD_226
+	*(FString*)Result = GoldChecksum;
+#endif
 
 	unguardexec;
 }

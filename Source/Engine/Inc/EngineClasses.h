@@ -2651,6 +2651,15 @@ public:
     }
     void eventPreLogin(const FString& Options, const FString& Address, FString& Error, FString& FailCode)
     {
+#if UNREAL_GOLD_226
+        // Gold: event PreLogin( string Options, out string Error ).
+        struct { FString Options; FString Error; } GoldParms;
+        GoldParms.Options=Options;
+        GoldParms.Error=Error;
+        ProcessEvent(FindFunctionChecked(ENGINE_PreLogin),&GoldParms);
+        Error=GoldParms.Error;
+        return;
+#endif
         AGameInfo_eventPreLogin_Parms Parms;
         Parms.Options=Options;
         Parms.Address=Address;
