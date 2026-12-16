@@ -64,9 +64,11 @@ void TouchInterface::createControls(std::string filesPath)
     // Arrow/enter buttons removed: the menu is mouse-driven.
     tcMenuMain->addControl(new touchcontrols::Button("keyboard", touchcontrols::RectF(18, 0, 20, 2), "keyboard", KEY_SHOW_KBRD));
 
+#if !UNREAL_GOLD_226
     // Also in the menu layout: the speech window counts as a menu, so this is
     // what closes it again.
     tcMenuMain->addControl(new touchcontrols::Button("voice_menu", touchcontrols::RectF(16, 0, 18, 2), "chat", PORT_ACT_VOICE_MENU));
+#endif
 
     tcMenuMain->addControl(new touchcontrols::Button("gamepad", touchcontrols::RectF(22, 0, 24, 2), "gamepad", KEY_SHOW_GAMEPAD));
     tcMenuMain->addControl(new touchcontrols::Button("gyro", touchcontrols::RectF(24, 0, 26, 2), "gyro", KEY_SHOW_GYRO));
@@ -101,7 +103,14 @@ void TouchInterface::createControls(std::string filesPath)
     tcGameMain->addControl(new touchcontrols::Button("quick_load", touchcontrols::RectF(20, 0, 22, 2), "load", PORT_ACT_QUICKLOAD, false, false, "Quick load"));
 
     tcGameMain->addControl(new touchcontrols::Button("keyboard", touchcontrols::RectF(8, 0, 10, 2), "keyboard", KEY_SHOW_KBRD, false, false, "Show keyboard"));
+#if UNREAL_GOLD_226
+    // Unreal: translator messages and inventory items instead of UT's voice menu.
+    tcGameMain->addControl(new touchcontrols::Button("translator", touchcontrols::RectF(16, 0, 18, 2), "notebook", PORT_ACT_DATAPAD, false, false, "Translator"));
+    tcGameMain->addControl(new touchcontrols::Button("show_inventory", touchcontrols::RectF(10, 0, 12, 2), "inventory", KEY_SHOW_INV, false, false, "Show inventory"));
+    tcGameMain->addControl(new touchcontrols::Button("use_item", touchcontrols::RectF(14, 0, 16, 2), "inventory_use", PORT_ACT_INVUSE, false, false, "Use item"));
+#else
     tcGameMain->addControl(new touchcontrols::Button("voice_menu", touchcontrols::RectF(16, 0, 18, 2), "chat", PORT_ACT_VOICE_MENU, false, false, "Voice menu"));
+#endif
     tcGameMain->addControl(new touchcontrols::Button("show_mouse", touchcontrols::RectF(4, 0, 6, 2), "left_mouse", KEY_USE_MOUSE, false, true, "Use mouse"));
 
     bool hideJump = false;

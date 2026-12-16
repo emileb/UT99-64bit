@@ -181,6 +181,21 @@ void UGameEngine::Init()
 	// Enter initial world.
 	TCHAR Parm[4096]=TEXT("");
 	const TCHAR* Tmp = appCmdLine();
+#ifdef __ANDROID__
+	// The launcher puts its -options first; a map in the custom args comes after
+	// them. Options can hold quoted paths with spaces (-INI="/a b/c.ini").
+	for( ;; )
+	{
+		while( *Tmp==' ' || *Tmp==9 )
+			Tmp++;
+		if( *Tmp!='-' )
+			break;
+		UBOOL Quoted = 0;
+		for( ; *Tmp && (Quoted || (*Tmp!=' ' && *Tmp!=9)); Tmp++ )
+			if( *Tmp=='"' )
+				Quoted = !Quoted;
+	}
+#endif
 	if
 	(	!ParseToken( Tmp, Parm, ARRAY_COUNT(Parm), 0 )
 	||	(appStricmp(Parm,TEXT("SERVER"))==0 && !ParseToken( Tmp, Parm, ARRAY_COUNT(Parm), 0 ))
