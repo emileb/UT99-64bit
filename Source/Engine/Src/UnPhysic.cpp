@@ -304,7 +304,7 @@ void APawn::physicsRotation(FLOAT deltaTime, FVector OldVelocity)
 
 	//ROLL
 #if UNREAL_GOLD_226
-	// On an interpolation path (the intro flyby) the path sets the roll.
+	// On an interpolation path the path sets the roll; banking on top makes the intro flyby wobble.
 	if (Physics == PHYS_Interpolating)
 	{
 	}
@@ -354,8 +354,6 @@ void APawn::physicsRotation(FLOAT deltaTime, FVector OldVelocity)
 				//if ((NewRotation.Roll > MaxRoll) && (NewRotation.Roll < (65536 - MaxRoll)))
 				//	debugf("Illegal roll for %f", RealAcceleration.Y);
 			}
-#if !UNREAL_GOLD_226
-			// UT only: Unreal leaves the roll alone without acceleration.
 			else
 			{
 				FLOAT SmoothRoll = Min(1.f, 8.f * deltaTime);
@@ -364,7 +362,6 @@ void APawn::physicsRotation(FLOAT deltaTime, FVector OldVelocity)
 				else
 					NewRotation.Roll = (INT) (NewRotation.Roll + (65536 - NewRotation.Roll) * SmoothRoll);
 			}
-#endif
 		}
 	}
 	else
