@@ -77,12 +77,15 @@ if(ANDROID)
 endif()
 
 
-# GAME_NAME: Android library, touch layouts and user_files subfolder.
+# GAME_NAME: Android library and user_files subfolder.
+# TOUCH_LAYOUT_NAME: touch layout files; Gold shares :Unreal's.
 if(UNREAL_GOLD)
   set(GAME_NAME "unrealgold")
+  set(TOUCH_LAYOUT_NAME "unreal")
   add_compile_definitions(UNREAL_GOLD_226=1)
 else()
   set(GAME_NAME "ut99")
+  set(TOUCH_LAYOUT_NAME "ut99")
 endif()
 add_compile_definitions(GAME_USER_DIR="${GAME_NAME}")
 

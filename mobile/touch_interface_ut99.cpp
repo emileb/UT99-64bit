@@ -104,10 +104,11 @@ void TouchInterface::createControls(std::string filesPath)
 
     tcGameMain->addControl(new touchcontrols::Button("keyboard", touchcontrols::RectF(8, 0, 10, 2), "keyboard", KEY_SHOW_KBRD, false, false, "Show keyboard"));
 #if UNREAL_GOLD_226
-    // Unreal: translator messages and inventory items instead of UT's voice menu.
-    tcGameMain->addControl(new touchcontrols::Button("translator", touchcontrols::RectF(16, 0, 18, 2), "notebook", PORT_ACT_DATAPAD, false, false, "Translator"));
-    tcGameMain->addControl(new touchcontrols::Button("show_inventory", touchcontrols::RectF(10, 0, 12, 2), "inventory", KEY_SHOW_INV, false, false, "Show inventory"));
-    tcGameMain->addControl(new touchcontrols::Button("use_item", touchcontrols::RectF(14, 0, 16, 2), "inventory_use", PORT_ACT_INVUSE, false, false, "Use item"));
+    // Shares :Unreal's layout files, so keep these ids and positions the same as
+    // touch_interface_unreal.cpp there.
+    tcGameMain->addControl(new touchcontrols::Button("use", touchcontrols::RectF(23, 6, 26, 9), "use", PORT_ACT_USE, false, false, "Use/Open"));
+    tcGameMain->addControl(new touchcontrols::Button("datapad", touchcontrols::RectF(2, 0, 4, 2), "notebook", PORT_ACT_DATAPAD, false, false, "Activate translator"));
+    tcGameMain->addControl(new touchcontrols::Button("use_inventory", touchcontrols::RectF(0, 9, 2, 11), "inventory", KEY_SHOW_INV, false, false, "Show Inventory"));
 #else
     tcGameMain->addControl(new touchcontrols::Button("voice_menu", touchcontrols::RectF(16, 0, 18, 2), "chat", PORT_ACT_VOICE_MENU, false, false, "Voice menu"));
 #endif
@@ -118,7 +119,11 @@ void TouchInterface::createControls(std::string filesPath)
 
     tcGameMain->addControl(new touchcontrols::Button("crouch", touchcontrols::RectF(24, 14, 26, 16), "crouch", PORT_ACT_DOWN, false, true, "Crouch"));
     tcGameMain->addControl(new touchcontrols::Button("crouch_toggle", touchcontrols::RectF(24, 14, 26, 16), "crouch", PORT_ACT_TOGGLE_CROUCH, false, true, "Crouch (toggle)"));
+#if UNREAL_GOLD_226
+    tcGameMain->addControl(new touchcontrols::Button("attack_alt", touchcontrols::RectF(21, 5, 23, 7), "shoot_alt", PORT_ACT_ALT_ATTACK, false, false, "Alt fire"));
+#else
     tcGameMain->addControl(new touchcontrols::Button("attack_alt", touchcontrols::RectF(22, 4, 25, 7), "shoot_alt", PORT_ACT_ALT_ATTACK, false, false, "Alt fire"));
+#endif
     tcGameMain->addControl(new touchcontrols::Button("show_custom", touchcontrols::RectF(0, 7, 2, 9), "custom_show", KEY_SHOW_CUSTOM, false, true, "Show custom"));
     tcGameMain->addControl(new touchcontrols::Button("show_weapons", touchcontrols::RectF(12, 14, 14, 16), "show_weapons", KEY_SHOW_WEAPONS, false, false, "Show numbers"));
     tcGameMain->addControl(new touchcontrols::Button("next_weapon", touchcontrols::RectF(0, 3, 3, 5), "next_weap", PORT_ACT_NEXT_WEP, false, false, "Next weapon"));
