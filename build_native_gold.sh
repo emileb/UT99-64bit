@@ -72,6 +72,13 @@ if "[NSDLDrv.NSDLClient]" not in text:
 open(path, "w", encoding="latin-1").write(text)
 PYEOF
 
+# Retail Gold inverts mouse pitch (DefUser.ini bInvertMouse=True); turn it off once.
+USERINI="${GAME_SYSTEM}/User.ini"
+if [[ -f "${USERINI}" && ! -f "${USERINI}.orig" ]]; then
+  cp "${USERINI}" "${USERINI}.orig"
+  sed -i '' 's/^bInvertMouse=True/bInvertMouse=False/' "${USERINI}"
+fi
+
 if [[ "${NORUN:-0}" == "1" ]]; then
   exit 0
 fi
