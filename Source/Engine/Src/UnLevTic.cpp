@@ -380,16 +380,15 @@ UBOOL AActor::Tick( FLOAT DeltaSeconds, ELevelTick TickType )
 	{
 		if( Pawn->bIsPlayer && Role>=ROLE_AutonomousProxy )
 		{
-			// Gold's PlayerPawn has no bViewTarget default: without this the aim
-			// follows the body pitch and crouching keeps the standing eye height.
-			if ( Pawn->bViewTarget
 #if UNREAL_GOLD_226
-				|| Pawn->IsA(APlayerPawn::StaticClass())
-#endif
-				)
+			// Gold has no bViewTarget: every player and bot updates its eye height, as in 226.
+			Pawn->eventUpdateEyeHeight( DeltaSeconds );
+#else
+			if ( Pawn->bViewTarget )
 				Pawn->eventUpdateEyeHeight( DeltaSeconds );
 			else
 				Pawn->ViewRotation = Rotation;
+#endif
 		}
 
 		// update weapon location (in case its playing sounds, etc.)
