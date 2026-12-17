@@ -167,6 +167,9 @@ static volatile bool s_wantStrafeLeft = false, s_wantStrafeRight = false;
 static volatile bool s_wantFire = false, s_wantAltFire = false, s_wantDuck = false;
 static volatile bool s_wantWalk = false, s_wantStrafeMod = false;
 
+// Crouch toggle request, consumed on the engine thread.
+static volatile bool s_wantDuckToggle = false;
+
 // Voice (speech) menu toggle request, consumed on the engine thread.
 static volatile bool s_wantVoiceMenuToggle = false;
 
@@ -264,6 +267,7 @@ void PortableAction(int state, int action)
             case PORT_ACT_ALT_FIRE:    s_wantAltFire = state != 0;     return;
             case PORT_ACT_DOWN:
             case PORT_ACT_CROUCH:      s_wantDuck = state != 0;        return;
+            case PORT_ACT_TOGGLE_CROUCH: if (state) s_wantDuckToggle = true; return;
             case PORT_ACT_SPEED:
             case PORT_ACT_SPRINT:
             case PORT_ACT_SMART_TOGGLE_RUN:
@@ -284,6 +288,7 @@ void PortableAction(int state, int action)
             case PORT_ACT_WEAP7:       if (state) postCommand("SwitchWeapon 7");  return;
             case PORT_ACT_WEAP8:       if (state) postCommand("SwitchWeapon 8");  return;
             case PORT_ACT_WEAP9:       if (state) postCommand("SwitchWeapon 9");  return;
+            case PORT_ACT_USE:         if (state) postCommand("Grab");            return;
             case PORT_ACT_INVUSE:      if (state) postCommand("ActivateItem");    return;
             case PORT_ACT_INVNEXT:     if (state) postCommand("NextItem");        return;
             case PORT_ACT_INVPREV:     if (state) postCommand("PrevItem");        return;
@@ -426,6 +431,70 @@ static void applyAliasHold(UViewport *vp, const char *aliasName, bool want, bool
     vp->Exec(aliasName, *GLog);
     vp->Input->SetInputAction(IST_None, 0.0f);
     held = want;
+}
+
+// Crouch: held button or toggle. Follows the pawn's real bDuck, because the
+// engine clears it on level change and load.
+static void applyDuck(UViewport *vp)
+{
+    static bool held = false, latched = false;
+    if (!vp->Actor)
+        return;
+
+    if (held && !vp->Actor->bDuck)
+        held = latched = false;
+
+    if (s_wantDuckToggle)
+    {
+        s_wantDuckToggle = false;
+        latched = !vp->Actor->bDuck;
+    }
+    applyAliasHold(vp, "Duck", s_wantDuck || latched, held);
+}
+
+// The FOV picked for the screen shape; FConfigCacheIni.h keeps it out of the ini.
+extern "C" FLOAT GAndroidAutoFOV = 0.0f;
+
+// Set the pawn's base FOV when it's the stock 90: the -FOV= slider, or 4:3's 90
+// widened to the screen. UT gets the slider from its ini (FConfigCacheIni.h), but
+// Gold's DefaultFOV is a plain script variable.
+static void applyBaseFOV(UViewport *vp)
+{
+    static FLOAT slider = -1.0f;
+#if UNREAL_GOLD_226
+    static APlayerPawn *lastPawn = NULL;
+#endif
+
+    APlayerPawn *pawn = vp->Actor;
+    if (!pawn || vp->SizeX <= 0 || vp->SizeY <= 0)
+        return;
+
+    if (slider < 0.0f)
+    {
+        slider = 0.0f;
+        Parse(appCmdLine(), TEXT("FOV="), slider);
+    }
+
+#if UNREAL_GOLD_226
+    // A pawn from a save can carry another FOV.
+    bool newPawn = pawn != lastPawn;
+    lastPawn = pawn;
+#else
+    const bool newPawn = false; // anything but 90 is the player's own ini value
+#endif
+    if (!newPawn && pawn->DefaultFOV != 90.0f)
+        return;
+
+    FLOAT fov = slider;
+    if (fov <= 90.0f)
+        fov = appAtan((FLOAT)vp->SizeX / vp->SizeY * 0.75f) * 360.0f / PI;
+    fov = Clamp(fov, 90.0f, 130.0f);
+    GAndroidAutoFOV = fov;
+
+    // Leave a zoomed view alone.
+    if (pawn->DesiredFOV == pawn->DefaultFOV)
+        pawn->DesiredFOV = fov;
+    pawn->DefaultFOV = fov;
 }
 
 // Voice menu: UTMenu.UTConsole opens its speech window on a raw press of the
@@ -601,6 +670,7 @@ extern "C" void UT99_TickPortableActions()
     if (!vp || !vp->Input)
         return;
     ensureEngineSetup(vp);
+    applyBaseFOV(vp);
 
     static DOUBLE lastTime = 0.0;
     DOUBLE now = appSeconds();
@@ -619,12 +689,12 @@ extern "C" void UT99_TickPortableActions()
     applyKeyHold(vp, RK_STRAFE_LEFT_KEY, s_wantStrafeLeft, heldStrafeLeft);
     applyKeyHold(vp, RK_STRAFE_RIGHT_KEY, s_wantStrafeRight, heldStrafeRight);
 
-    static bool heldFire = false, heldAltFire = false, heldDuck = false;
+    static bool heldFire = false, heldAltFire = false;
     static bool heldWalk = false, heldStrafeMod = false;
 
     applyAliasHold(vp, "Fire", s_wantFire, heldFire);
     applyAliasHold(vp, "AltFire", s_wantAltFire, heldAltFire);
-    applyAliasHold(vp, "Duck", s_wantDuck, heldDuck);
+    applyDuck(vp);
     applyAliasHold(vp, "Walking", s_wantWalk, heldWalk);
     applyAliasHold(vp, "Strafe", s_wantStrafeMod, heldStrafeMod);
 

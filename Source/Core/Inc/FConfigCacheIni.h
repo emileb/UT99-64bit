@@ -18,7 +18,7 @@ CORE_API UBOOL appAndroidConfigPath( const TCHAR* In, TCHAR* Out );
 // DefaultFOV/DesiredFOV at config-read time, as if the ini held that value - the
 // file itself is never written (SetString swallows these keys while active).
 // Parsed once from the command line; returns 0 when inactive (absent, or <=90,
-// which keeps the real ini value and the engine's aspect-corrected default).
+// which keeps the real ini value; a stock 90 is then widened to the screen).
 inline FLOAT AndroidFOVOverride()
 {
 	static FLOAT FOV = -1.f;
@@ -32,6 +32,8 @@ inline FLOAT AndroidFOVOverride()
 	}
 	return FOV;
 }
+// FOV picked for the screen shape (mobile/game_interface.cpp), 0 until set.
+extern "C" FLOAT GAndroidAutoFOV;
 inline UBOOL IsAndroidFOVKey( const TCHAR* Key )
 {
 	return appStricmp( Key, TEXT("DefaultFOV") )==0 || appStricmp( Key, TEXT("DesiredFOV") )==0;
@@ -254,6 +256,9 @@ public:
 		// While the FOV override is active, swallow writes to these keys so a config
 		// flush can't persist our injected value to the ini file.
 		if( AndroidFOVOverride() > 0.f && IsAndroidFOVKey( Key ) )
+			return;
+		// Same for the FOV picked for the screen shape.
+		if( GAndroidAutoFOV > 90.f && IsAndroidFOVKey( Key ) && Abs( appAtof( Value ) - GAndroidAutoFOV ) < 0.01f )
 			return;
 #endif
 		FConfigFile* File = Find( Filename, 1 );
