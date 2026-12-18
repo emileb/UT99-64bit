@@ -46,6 +46,12 @@ void UCanvas::DrawTile
 	if( XL<=0.f || YL<=0.f || X+XL<=0.f || Y+YL<=ClipY0 || X>=Frame->FX || Y>=ClipY1 )
 		return;
 
+#ifdef __ANDROID__
+	// NaN passes every test above and draws a stray polygon across the screen.
+	if( appIsNan(X) || appIsNan(Y) || appIsNan(XL) || appIsNan(YL) )
+		return;
+#endif
+
 	// Clip.
 	if( X<0.f )
 		{FLOAT C=X*UL/XL; U-=C; UL+=C; XL+=X; X=0.f;}

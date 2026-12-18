@@ -191,7 +191,7 @@ FURL::FURL( FURL* Base, const TCHAR* TextURL, ETravelType Type )
 	UBOOL FarHost=0;
 	UBOOL FarMap=0;
 	if( (appStrlen(URL)>2 && URL[1]==':')
-#if UNREAL_GOLD_226 && !_MSC_VER
+#if !_MSC_VER
 	// POSIX save paths: /abs/Save1.usa, ../Save/Save1.usa.
 	||	(URL[0]=='/' && URL[1]!='/')
 	||	(URL[0]=='.' && (URL[1]=='/' || (URL[1]=='.' && URL[2]=='/')))

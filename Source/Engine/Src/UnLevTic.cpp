@@ -819,8 +819,8 @@ void ULevel::Tick( ELevelTick TickType, FLOAT DeltaSeconds )
 		TickType = LEVELTICK_ViewportsOnly;
 	unguard;
 
-	// Clamp time between 200 fps and 2.5 fps.
-	DeltaSeconds = Clamp(DeltaSeconds,0.005f,0.40f);
+	// Clamp time between 1000 fps and 2.5 fps; a higher minimum speeds the game up on fast displays.
+	DeltaSeconds = Clamp(DeltaSeconds,0.001f,0.40f);
 
 	// If caller wants time update only, or we are paused, skip the rest.
 	clock(ActorTickCycles);
