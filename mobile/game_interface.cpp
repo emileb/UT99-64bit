@@ -497,6 +497,15 @@ static void applyBaseFOV(UViewport *vp)
     pawn->DefaultFOV = fov;
 }
 
+#if UNREAL_GOLD_226
+// On PC fire is the left mouse button, which UPakConsole also uses to skip Na
+// Pali's log screens and cutscenes. True if it did, so fire isn't sent too.
+static bool clickSkipsScene(UViewport *vp)
+{
+    return vp->Console && vp->Console->eventKeyEvent(IK_LeftMouse, IST_Press, 0.0f);
+}
+#endif
+
 // Voice menu: UTMenu.UTConsole opens its speech window on a raw press of the
 // configured SpeechKey and closes it on the matching release. Both the key and
 // the open flag live in the compiled script classes, hence the lookups by name.
@@ -664,6 +673,9 @@ extern "C" void UT99_ApplyPendingDodge(APlayerPawn *pawn)
     pawn->bEdgeRight   = pawn->bWasRight   = (dir == DODGE_Right);
 }
 
+// Defined in auto_aim.cpp.
+void InstallAutoAim(APlayerPawn *pawn);
+
 extern "C" void UT99_TickPortableActions()
 {
     UViewport *vp = UT99_GetViewport();
@@ -671,6 +683,7 @@ extern "C" void UT99_TickPortableActions()
         return;
     ensureEngineSetup(vp);
     applyBaseFOV(vp);
+    InstallAutoAim(vp->Actor);
 
     static DOUBLE lastTime = 0.0;
     DOUBLE now = appSeconds();
@@ -692,6 +705,10 @@ extern "C" void UT99_TickPortableActions()
     static bool heldFire = false, heldAltFire = false;
     static bool heldWalk = false, heldStrafeMod = false;
 
+#if UNREAL_GOLD_226
+    if (s_wantFire && !heldFire && clickSkipsScene(vp))
+        s_wantFire = false;
+#endif
     applyAliasHold(vp, "Fire", s_wantFire, heldFire);
     applyAliasHold(vp, "AltFire", s_wantAltFire, heldAltFire);
     applyDuck(vp);

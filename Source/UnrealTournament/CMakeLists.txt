@@ -82,6 +82,7 @@ if(ANDROID)
   )
   target_sources(${PROJECT_NAME} PRIVATE
     "${UT99_SOURCE_DIR}/../mobile/game_interface.cpp"
+    "${UT99_SOURCE_DIR}/../mobile/auto_aim.cpp"
     "${UT99_SOURCE_DIR}/../mobile/touch_interface_ut99.cpp"
     "${CLIBS_DIR}/sigma/android_jni.cpp"
     "${CLIBS_DIR}/touch_interface_base.cpp"
