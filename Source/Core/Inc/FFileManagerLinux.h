@@ -336,7 +336,7 @@ public:
 				return Result;
 		Direntp = readdir( Dirp );
 
-		// Check each entry.
+		// Check each entry, ignoring case like Windows (menus ask for DM*.unr, Gold ships Dm*.unr).
 		while( Direntp != NULL )
 		{
 			Match = false;
@@ -355,13 +355,13 @@ public:
 			else if( File[0] == '*' )
 			{
 				// "*.ext" filename.
-				if( appStrstr( Direntp->d_name, (File + 1) ) != NULL )
+				if( strcasestr( Direntp->d_name, (File + 1) ) != NULL )
 					Match = true;
 			}
 			else if( File[appStrlen( File ) - 1] == '*' )
 			{
 				// "name.*" filename.
-				if( appStrncmp( Direntp->d_name, File, appStrlen( File ) - 1 ) == 
+				if( appStrnicmp( Direntp->d_name, File, appStrlen( File ) - 1 ) == 
 					0 )
 					Match = true;
 			}
@@ -375,18 +375,18 @@ public:
 				TCHAR prefix[256];
 				appStrncpy( prefix, File, starpos );
 				star++;
-				if( appStrncmp( Direntp->d_name, prefix, starpos - 1 ) == 0 )
+				if( appStrnicmp( Direntp->d_name, prefix, starpos - 1 ) == 0 )
 				{
 					// part before * matches
 					TCHAR* postfix = Direntp->d_name + (appStrlen(Direntp->d_name) - starlen) + 1;
-					if ( appStrcmp( postfix, star ) == 0 )
+					if ( appStricmp( postfix, star ) == 0 )
 						Match = true;
 				}
 			}
 			else
 			{
 				// Literal filename.
-				if( appStrcmp( Direntp->d_name, File ) == 0 )
+				if( appStricmp( Direntp->d_name, File ) == 0 )
 					Match = true;
 			}
 

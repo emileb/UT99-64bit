@@ -2073,6 +2073,8 @@ ULinkerLoad* UObject::GetPackageLinker
 					T = appStrchr(T,PATH_SEPARATOR[0])+1;
 				else if( appStrchr(T,'/') )
 					T = appStrchr(T,'/')+1;
+				else if( appStrchr(T,'\\') ) // menus open ..\maps\Vortex2.unr
+					T = appStrchr(T,'\\')+1;
 				else if( appStrchr(T,':') )
 					T = appStrchr(T,':')+1;
 				else

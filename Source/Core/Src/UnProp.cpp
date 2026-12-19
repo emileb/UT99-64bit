@@ -767,7 +767,7 @@ const TCHAR* UClassProperty::ImportText( const TCHAR* Buffer, BYTE* Data, INT Po
 	{
 		// Validate metaclass.
 		UClass*& C = *(UClass**)Data;
-		if( C && C->GetClass()!=UClass::StaticClass() || !C->IsChildOf(MetaClass) )
+		if( C && (C->GetClass()!=UClass::StaticClass() || !C->IsChildOf(MetaClass)) )
 			C = NULL;
 	}
 	return Result;
